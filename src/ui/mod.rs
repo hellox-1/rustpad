@@ -80,10 +80,10 @@ pub fn editor(content: &text_editor::Content) -> Element<'_, Message> {
     let sidebar = container(
         column![
             explorer_title,
-            container(project).padding(Padding::from([15, 0, 9, 0])),
+            container(project).padding(Padding::new(15.0, 0.0, 9.0, 0.0)),
             files,
             vertical_space(),
-            container(open_editors).padding(Padding::from([12, 0, 0, 0])),
+            container(open_editors).padding(Padding::new(12.0, 0.0, 0.0, 0.0)),
         ]
         .spacing(8)
         .height(Length::Fill),
