@@ -1,4 +1,4 @@
-use iced::widget::{column, container, horizontal_space, row, text, text_editor};
+use iced::widget::{column, container, horizontal_space, row, text, text_editor, vertical_space};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 
 use crate::message::Message;
@@ -82,7 +82,7 @@ pub fn editor(content: &text_editor::Content) -> Element<'_, Message> {
             explorer_title,
             container(project).padding(Padding::from([15, 0, 9, 0])),
             files,
-            horizontal_space(),
+            vertical_space(),
             container(open_editors).padding(Padding::from([12, 0, 0, 0])),
         ]
         .spacing(8)
