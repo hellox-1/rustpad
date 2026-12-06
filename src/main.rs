@@ -5,5 +5,7 @@ mod ui;
 use app::RustPad;
 
 fn main() -> iced::Result {
-    iced::run("RustPad", RustPad::update, RustPad::view)
+    iced::application("RustPad", RustPad::update, RustPad::view)
+        .theme(|_| iced::Theme::Dark)
+        .run()
 }
