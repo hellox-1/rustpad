@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RustPad
+Comment=Native text editor
+Exec=rustpad
+Icon=rustpad
+Categories=Development;TextEditor;
+Terminal=false
+StartupNotify=true

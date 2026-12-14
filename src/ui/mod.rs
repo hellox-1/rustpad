@@ -1,7 +1,10 @@
-use iced::widget::{column, container, horizontal_space, row, text, text_editor, vertical_space};
+use iced::widget::{
+    button, column, container, horizontal_space, row, text, text_editor, vertical_space,
+};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 
 use crate::message::Message;
+use crate::updater::UpdateStatus;
 
 const BG: Color = Color::from_rgb(0.055, 0.063, 0.078);
 const PANEL: Color = Color::from_rgb(0.075, 0.086, 0.105);
@@ -12,7 +15,10 @@ const MUTED: Color = Color::from_rgb(0.48, 0.52, 0.59);
 const ACCENT: Color = Color::from_rgb(0.94, 0.48, 0.25);
 const GREEN: Color = Color::from_rgb(0.45, 0.75, 0.57);
 
-pub fn editor(content: &text_editor::Content) -> Element<'_, Message> {
+pub fn editor<'a>(
+    content: &'a text_editor::Content,
+    update_status: &UpdateStatus,
+) -> Element<'a, Message> {
     let brand = row![
         text("◈").size(22).color(ACCENT),
         text("rustpad").size(19).color(FG),
@@ -80,10 +86,10 @@ pub fn editor(content: &text_editor::Content) -> Element<'_, Message> {
     let sidebar = container(
         column![
             explorer_title,
-            container(project).padding(Padding::new(15.0, 0.0, 9.0, 0.0)),
+            container(project).padding(Padding::ZERO.top(15.0).bottom(9.0)),
             files,
             vertical_space(),
-            container(open_editors).padding(Padding::new(12.0, 0.0, 0.0, 0.0)),
+            container(open_editors).padding(Padding::ZERO.top(12.0)),
         ]
         .spacing(8)
         .height(Length::Fill),
@@ -149,6 +155,7 @@ pub fn editor(content: &text_editor::Content) -> Element<'_, Message> {
             text("✓").size(10).color(GREEN),
             text("Ready").size(10).color(MUTED),
             horizontal_space(),
+            update_control(update_status),
             text("Rust").size(10).color(MUTED),
             text("UTF-8").size(10).color(MUTED),
             text("LF").size(10).color(MUTED),
@@ -170,6 +177,45 @@ pub fn editor(content: &text_editor::Content) -> Element<'_, Message> {
             ..Default::default()
         })
         .into()
+}
+
+fn update_control(status: &UpdateStatus) -> Element<'static, Message> {
+    match status {
+        UpdateStatus::Checking => text("Checking for updates…").size(10).color(MUTED).into(),
+        UpdateStatus::UpToDate => button(text("Check for updates").size(10))
+            .on_press(Message::CheckForUpdates)
+            .style(button::text)
+            .into(),
+        UpdateStatus::Available(info) => row![
+            text(format!("RustPad {} available", info.version))
+                .size(10)
+                .color(ACCENT),
+            text(info.asset_name.clone()).size(9).color(MUTED),
+            button(text("Download").size(10))
+                .on_press(Message::DownloadUpdate(info.clone()))
+                .style(button::text),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center)
+        .into(),
+        UpdateStatus::Downloading => text("Downloading update…").size(10).color(ACCENT).into(),
+        UpdateStatus::Ready { info, path } => {
+            button(text(format!("Install {} & launch", info.version)).size(10))
+                .on_press(Message::ApplyUpdate(path.clone()))
+                .style(button::text)
+                .into()
+        }
+        UpdateStatus::Installed(message) => text(message.clone()).size(10).color(GREEN).into(),
+        UpdateStatus::Error(error) => row![
+            text(error.clone()).size(10).color(ACCENT),
+            button(text("Retry").size(10))
+                .on_press(Message::CheckForUpdates)
+                .style(button::text),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center)
+        .into(),
+    }
 }
 
 fn file_item<'a>(icon: &'a str, name: &'a str, selected: bool) -> Element<'a, Message> {

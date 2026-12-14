@@ -1,0 +1,77 @@
+name: Release AppImage
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            libasound2-dev \
+            libfontconfig1-dev \
+            libfuse2 \
+            libudev-dev \
+            libvulkan-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxkbcommon-dev \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify tag matches Cargo version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "rustpad"))')"
+          test "$tag" = "$version" || {
+            echo "Tag v$tag does not match rustpad Cargo version $version"
+            exit 1
+          }
+
+      - name: Build RustPad
+        run: cargo build --release --locked -p rustpad
+
+      - name: Package AppImage
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp target/release/rustpad AppDir/usr/bin/rustpad
+
+          curl --fail --location --retry 3 \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
+            --output linuxdeploy.AppImage
+          chmod +x linuxdeploy.AppImage
+
+          APPIMAGE_EXTRACT_AND_RUN=1 ./linuxdeploy.AppImage \
+            --appdir AppDir \
+            --executable AppDir/usr/bin/rustpad \
+            --desktop-file packaging/rustpad.desktop \
+            --icon-file packaging/rustpad.svg \
+            --output appimage
+
+          appimage="$(find . -maxdepth 1 -type f -name '*.AppImage' ! -name 'linuxdeploy.AppImage' -print -quit)"
+          test -n "$appimage"
+          mv "$appimage" rustpad-x86_64.AppImage
+          sha256sum rustpad-x86_64.AppImage > rustpad-x86_64.AppImage.sha256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            rustpad-x86_64.AppImage
+            rustpad-x86_64.AppImage.sha256

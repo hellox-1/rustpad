@@ -706,3 +706,31 @@ consume them.
 **RustPad's first engineering objective is not to look like Notepad++.
 It is to become a reliable text engine that can eventually power a
 Notepad++-class editor.**
+
+------------------------------------------------------------------------
+
+## 11. Linux AppImage updates
+
+The desktop app checks the latest stable GitHub Release for
+`hellox-1/rustpad` at startup and can check again from the status bar.
+The release must include one Linux `.AppImage` asset for the target
+architecture. Give architecture-specific assets names containing
+`x86_64`/`amd64` or `aarch64`/`arm64`; a single architecture-neutral
+AppImage is also accepted. GitHub's SHA-256 asset digest is used for
+verification. If GitHub does not provide one, publish a matching
+`<asset-name>.sha256` sidecar.
+
+The updater stages downloads beside the installed AppImage, verifies
+their size and checksum, then waits for the user's install confirmation.
+It launches the updated AppImage without closing the current window so
+unsaved work in the old window is not discarded. Updates can only be
+installed when RustPad was launched from an AppImage.
+
+The `.github/workflows/release.yml` workflow builds and publishes the
+AppImage when a `v*` tag is pushed. It requires the tag version to match
+the root package version in `Cargo.toml`.
+
+To publish the first version, push the current source and tag `v0.1.0`.
+To test updating, install that release, bump the workspace package
+version to `0.1.1`, commit the change, then push tag `v0.1.1`. Opening
+the installed `0.1.0` AppImage should show `0.1.1` in the status bar.
